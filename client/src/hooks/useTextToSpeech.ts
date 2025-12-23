@@ -4,6 +4,7 @@ export function useTextToSpeech() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSupported, setIsSupported] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [rate, setRate] = useState(1.0);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -38,12 +39,13 @@ export function useTextToSpeech() {
       utterance.voice = japaneseVoice;
     }
 
+    utterance.rate = rate;
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
 
     window.speechSynthesis.speak(utterance);
-  }, [isSupported, voices]);
+  }, [isSupported, voices, rate]);
 
   const stop = useCallback(() => {
     if (!isSupported) return;
@@ -55,6 +57,8 @@ export function useTextToSpeech() {
     speak,
     stop,
     isSpeaking,
-    isSupported
+    isSupported,
+    rate,
+    setRate
   };
 }

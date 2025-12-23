@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSettings } from "@/hooks/useSettings";
@@ -9,7 +10,7 @@ import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { generateExplanation } from "@/lib/ai-tutor";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Bot, Check, ChevronRight, Loader2, RefreshCw, Settings, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, ChevronRight, Gauge, Loader2, RefreshCw, Settings, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 
@@ -32,7 +33,7 @@ export default function Study() {
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
 
   // Text to Speech
-  const { speak, stop, isSpeaking, isSupported } = useTextToSpeech();
+  const { speak, stop, isSpeaking, isSupported, rate, setRate } = useTextToSpeech();
 
   // Stop speech when leaving the page or moving to next question
   useEffect(() => {
@@ -285,15 +286,33 @@ export default function Study() {
                             AI先生からのアドバイス
                           </h4>
                           {isSupported && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => isSpeaking ? stop() : speak(aiExplanation)}
-                              className={`rounded-full ${isSpeaking ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary"}`}
-                            >
-                              {isSpeaking ? <VolumeX className="h-4 w-4 mr-2" /> : <Volume2 className="h-4 w-4 mr-2" />}
-                              {isSpeaking ? "停止" : "読み上げ"}
-                            </Button>
+                            <div className="flex items-center gap-2">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground hover:text-primary">
+                                    <Gauge className="h-4 w-4 mr-2" />
+                                    x{rate}
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {[0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0].map((r) => (
+                                    <DropdownMenuItem key={r} onClick={() => setRate(r)}>
+                                      x{r} {r === rate && <Check className="ml-2 h-3 w-3" />}
+                                    </DropdownMenuItem>
+                                  ))}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                              
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => isSpeaking ? stop() : speak(aiExplanation)}
+                                className={`rounded-full ${isSpeaking ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary"}`}
+                              >
+                                {isSpeaking ? <VolumeX className="h-4 w-4 mr-2" /> : <Volume2 className="h-4 w-4 mr-2" />}
+                                {isSpeaking ? "停止" : "読み上げ"}
+                              </Button>
+                            </div>
                           )}
                         </div>
                         <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
