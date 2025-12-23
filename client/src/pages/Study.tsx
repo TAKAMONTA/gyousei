@@ -5,10 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useSettings } from "@/hooks/useSettings";
 import { useStudyHistory } from "@/hooks/useStudyHistory";
+import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { generateExplanation } from "@/lib/ai-tutor";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Bot, Check, ChevronRight, Loader2, RefreshCw, Settings, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, ChevronRight, Loader2, RefreshCw, Settings, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 
@@ -29,6 +30,14 @@ export default function Study() {
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+
+  // Text to Speech
+  const { speak, stop, isSpeaking, isSupported } = useTextToSpeech();
+
+  // Stop speech when leaving the page or moving to next question
+  useEffect(() => {
+    return () => stop();
+  }, [stop]);
 
   useEffect(() => {
     if (mode === "weakness") {
@@ -60,6 +69,7 @@ export default function Study() {
   };
 
   const handleNextQuestion = () => {
+    stop(); // Stop any ongoing speech
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
       setSelectedOption(null);
@@ -269,10 +279,23 @@ export default function Study() {
                       </div>
                     ) : (
                       <div className="animate-in fade-in slide-in-from-bottom-2">
-                        <h4 className="font-bold mb-4 flex items-center gap-2 text-primary">
-                          <Bot className="h-5 w-5" />
-                          AI先生からのアドバイス
-                        </h4>
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="font-bold flex items-center gap-2 text-primary">
+                            <Bot className="h-5 w-5" />
+                            AI先生からのアドバイス
+                          </h4>
+                          {isSupported && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => isSpeaking ? stop() : speak(aiExplanation)}
+                              className={`rounded-full ${isSpeaking ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-primary"}`}
+                            >
+                              {isSpeaking ? <VolumeX className="h-4 w-4 mr-2" /> : <Volume2 className="h-4 w-4 mr-2" />}
+                              {isSpeaking ? "停止" : "読み上げ"}
+                            </Button>
+                          )}
+                        </div>
                         <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
                           {aiExplanation}
                         </div>
