@@ -1,9 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useSettings } from "@/hooks/useSettings";
 import { useStudyHistory } from "@/hooks/useStudyHistory";
+import { generateExplanation } from "@/lib/ai-tutor";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, ChevronRight, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, ChevronRight, Loader2, RefreshCw, Settings, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 
@@ -18,6 +23,12 @@ export default function Study() {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
+  
+  // AI Tutor State
+  const { settings, updateSettings } = useSettings();
+  const [aiExplanation, setAiExplanation] = useState<string | null>(null);
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
 
   useEffect(() => {
     if (mode === "weakness") {
@@ -54,6 +65,7 @@ export default function Study() {
       setSelectedOption(null);
       setIsAnswered(false);
       setShowExplanation(false);
+      setAiExplanation(null);
     } else {
       // End of questions
       alert("全ての問題が終了しました。お疲れ様でした。");
@@ -61,6 +73,33 @@ export default function Study() {
       setSelectedOption(null);
       setIsAnswered(false);
       setShowExplanation(false);
+      setAiExplanation(null);
+    }
+  };
+
+  const handleAskAi = async () => {
+    if (!settings.openaiApiKey) {
+      setShowSettingsDialog(true);
+      return;
+    }
+
+    if (selectedOption === null) return;
+
+    setIsGeneratingAi(true);
+    try {
+      const explanation = await generateExplanation(
+        settings.openaiApiKey,
+        currentQuestion.questionText,
+        currentQuestion.options,
+        currentQuestion.correctOptionIndex,
+        selectedOption,
+        currentQuestion.category
+      );
+      setAiExplanation(explanation);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "エラーが発生しました");
+    } finally {
+      setIsGeneratingAi(false);
     }
   };
 
@@ -80,10 +119,42 @@ export default function Study() {
           {mode === "weakness" && <span className="mr-2 text-destructive font-bold">弱点克服</span>}
           {currentQuestion.category}・{currentQuestion.year}年度
         </div>
-        <div className="text-sm font-medium text-muted-foreground">
-          {currentQuestionIndex + 1} / {questions.length}
+        <div className="flex items-center gap-4">
+          <div className="text-sm font-medium text-muted-foreground">
+            {currentQuestionIndex + 1} / {questions.length}
+          </div>
+          <Button variant="ghost" size="icon" onClick={() => setShowSettingsDialog(true)} className="text-muted-foreground hover:text-foreground">
+            <Settings className="h-5 w-5" />
+          </Button>
         </div>
       </header>
+
+      <Dialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>AI設定</DialogTitle>
+            <DialogDescription>
+              AI解説機能を使用するには、OpenAI APIキーが必要です。
+              キーはブラウザ内にのみ保存され、サーバーには送信されません。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="apiKey">OpenAI API Key</Label>
+              <Input
+                id="apiKey"
+                type="password"
+                value={settings.openaiApiKey}
+                onChange={(e) => updateSettings({ openaiApiKey: e.target.value })}
+                placeholder="sk-..."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setShowSettingsDialog(false)}>保存して閉じる</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Main Content */}
       <main className="flex-1 relative z-10 container max-w-3xl mx-auto px-4 pb-20 flex flex-col justify-center min-h-[80vh]">
@@ -143,41 +214,80 @@ export default function Study() {
             </Card>
 
             {/* Explanation Area */}
-            <AnimatePresence>
-              {showExplanation && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="overflow-hidden"
-                >
-                  <Card className={`border-none shadow-md overflow-hidden ${isCorrect ? "bg-primary/5" : "bg-destructive/5"}`}>
-                    <CardContent className="p-6">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className={`h-8 w-8 rounded-full flex items-center justify-center ${isCorrect ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>
-                          {isCorrect ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />}
-                        </div>
-                        <span className={`text-lg font-bold ${isCorrect ? "text-primary" : "text-destructive"}`}>
-                          {isCorrect ? "正解" : "不正解"}
-                        </span>
-                      </div>
-                      
-                      <div className="prose prose-sm dark:prose-invert max-w-none text-foreground/90 leading-relaxed">
-                        <p className="font-bold mb-2">解説</p>
-                        <p>{currentQuestion.explanation}</p>
-                      </div>
+            {showExplanation && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-8 space-y-6"
+              >
+                <div className="p-6 bg-secondary/30 rounded-xl border border-border/50">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className={`h-8 w-8 rounded-full flex items-center justify-center ${isCorrect ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>
+                      {isCorrect ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />}
+                    </div>
+                    <span className={`text-lg font-bold ${isCorrect ? "text-primary" : "text-destructive"}`}>
+                      {isCorrect ? "正解" : "不正解"}
+                    </span>
+                  </div>
+                  <h3 className="font-bold mb-2 flex items-center gap-2">
+                    <Check className="h-5 w-5 text-primary" />
+                    解説
+                  </h3>
+                  <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                    {currentQuestion.explanation}
+                  </p>
+                </div>
 
-                      <div className="mt-6 flex justify-end">
-                        <Button onClick={handleNextQuestion} className="rounded-full px-6 shadow-md hover:shadow-lg transition-all">
-                          次の問題へ <ChevronRight className="ml-2 h-4 w-4" />
+                {/* AI Tutor Button / Result */}
+                {!isCorrect && (
+                  <div className="p-6 bg-primary/5 rounded-xl border border-primary/10">
+                    {!aiExplanation ? (
+                      <div className="flex flex-col items-center text-center gap-4">
+                        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Bot className="h-6 w-6 text-primary" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-foreground">AI先生に詳しく聞く</h4>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            なぜ間違えたのか、あなたの回答に合わせて解説します。
+                          </p>
+                        </div>
+                        <Button 
+                          onClick={handleAskAi} 
+                          disabled={isGeneratingAi}
+                          className="w-full sm:w-auto"
+                        >
+                          {isGeneratingAi ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                              解説を生成中...
+                            </>
+                          ) : (
+                            "AI解説を表示する"
+                          )}
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    ) : (
+                      <div className="animate-in fade-in slide-in-from-bottom-2">
+                        <h4 className="font-bold mb-4 flex items-center gap-2 text-primary">
+                          <Bot className="h-5 w-5" />
+                          AI先生からのアドバイス
+                        </h4>
+                        <div className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                          {aiExplanation}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-4">
+                  <Button onClick={handleNextQuestion} className="rounded-full px-6 shadow-md hover:shadow-lg transition-all">
+                    次の問題へ <ChevronRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
