@@ -1,16 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useSettings } from "@/hooks/useSettings";
 import { useStudyHistory } from "@/hooks/useStudyHistory";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
-import { generateExplanation } from "@/lib/ai-tutor";
+import { trpc } from "@/lib/trpc";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Bot, Check, ChevronRight, Gauge, Loader2, RefreshCw, Settings, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, ChevronRight, Gauge, Loader2, RefreshCw, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 
@@ -27,10 +23,8 @@ export default function Study() {
   const [showExplanation, setShowExplanation] = useState(false);
   
   // AI Tutor State
-  const { settings, updateSettings } = useSettings();
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
-  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
-  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const generateExplanationMutation = trpc.ai.generateExplanation.useMutation();
 
   // Text to Speech
   const { speak, stop, isSpeaking, isSupported, rate, setRate } = useTextToSpeech();
@@ -89,28 +83,22 @@ export default function Study() {
   };
 
   const handleAskAi = async () => {
-    if (!settings.openaiApiKey) {
-      setShowSettingsDialog(true);
-      return;
-    }
-
     if (selectedOption === null) return;
 
-    setIsGeneratingAi(true);
     try {
-      const explanation = await generateExplanation(
-        settings.openaiApiKey,
-        currentQuestion.questionText,
-        currentQuestion.options,
-        currentQuestion.correctOptionIndex,
-        selectedOption,
-        currentQuestion.category
-      );
-      setAiExplanation(explanation);
+      const result = await generateExplanationMutation.mutateAsync({
+        question: currentQuestion.questionText,
+        options: currentQuestion.options,
+        correctOptionIndex: currentQuestion.correctOptionIndex,
+        selectedOptionIndex: selectedOption,
+        category: currentQuestion.category,
+      });
+      
+      if (result.explanation && typeof result.explanation === 'string') {
+        setAiExplanation(result.explanation);
+      }
     } catch (error) {
       alert(error instanceof Error ? error.message : "エラーが発生しました");
-    } finally {
-      setIsGeneratingAi(false);
     }
   };
 
@@ -134,38 +122,8 @@ export default function Study() {
           <div className="text-sm font-medium text-muted-foreground">
             {currentQuestionIndex + 1} / {questions.length}
           </div>
-          <Button variant="ghost" size="icon" onClick={() => setShowSettingsDialog(true)} className="text-muted-foreground hover:text-foreground">
-            <Settings className="h-5 w-5" />
-          </Button>
         </div>
       </header>
-
-      <Dialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>AI設定</DialogTitle>
-            <DialogDescription>
-              AI解説機能を使用するには、OpenAI APIキーが必要です。
-              キーはブラウザ内にのみ保存され、サーバーには送信されません。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
-              <Label htmlFor="apiKey">OpenAI API Key</Label>
-              <Input
-                id="apiKey"
-                type="password"
-                value={settings.openaiApiKey}
-                onChange={(e) => updateSettings({ openaiApiKey: e.target.value })}
-                placeholder="sk-..."
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setShowSettingsDialog(false)}>保存して閉じる</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Main Content */}
       <main className="flex-1 relative z-10 container max-w-3xl mx-auto px-4 pb-20 flex flex-col justify-center min-h-[80vh]">
@@ -265,10 +223,10 @@ export default function Study() {
                         </div>
                         <Button 
                           onClick={handleAskAi} 
-                          disabled={isGeneratingAi}
+                          disabled={generateExplanationMutation.isPending}
                           className="w-full sm:w-auto"
                         >
-                          {isGeneratingAi ? (
+                          {generateExplanationMutation.isPending ? (
                             <>
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                               解説を生成中...
