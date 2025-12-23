@@ -35,16 +35,30 @@ export default function Study() {
   }, [stop]);
 
   useEffect(() => {
+    const category = query.get("category");
+    const difficulty = query.get("difficulty");
+    
+    let filtered = [...sampleQuestions];
+    
     if (mode === "weakness") {
       const weakCategories = getWeakCategories();
       if (weakCategories.length > 0) {
-        const filtered = sampleQuestions.filter(q => weakCategories.includes(q.category));
-        if (filtered.length > 0) {
-          setQuestions(filtered);
-        }
+        filtered = filtered.filter(q => weakCategories.includes(q.category));
       }
     }
-  }, [mode]);
+    
+    if (category) {
+      filtered = filtered.filter(q => q.category === category);
+    }
+    
+    if (difficulty) {
+      filtered = filtered.filter(q => q.difficulty === difficulty);
+    }
+    
+    if (filtered.length > 0) {
+      setQuestions(filtered);
+    }
+  }, [mode, search]);
 
   const currentQuestion = questions[currentQuestionIndex];
   const isCorrect = selectedOption === currentQuestion.correctOptionIndex;

@@ -65,7 +65,7 @@ export default function Home() {
               あなたのペースで、着実に合格へと歩みを進めましょう。
             </p>
             <div className="flex flex-col sm:flex-row gap-4 w-full justify-center mb-8">
-              <Link href="/study">
+              <Link href="/question-select">
                 <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 w-full sm:w-auto">
                   今すぐ学習を始める <ChevronRight className="ml-2 h-4 w-4" />
                 </Button>

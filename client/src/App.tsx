@@ -7,12 +7,14 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import Analytics from "./pages/Analytics";
 import Study from "./pages/Study";
+import QuestionSelect from "./pages/QuestionSelect";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
       <Route path={"/"} component={Home} />
+      <Route path={"/question-select"} component={QuestionSelect} />
       <Route path={"/study"} component={Study} />
       <Route path={"/analytics"} component={Analytics} />
       <Route path={"/404"} component={NotFound} />
