@@ -1,9 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { BookOpen, Brain, CheckCircle, ChevronRight, LayoutDashboard, Trophy } from "lucide-react";
+import { useStudyHistory } from "@/hooks/useStudyHistory";
+import { BookOpen, Brain, BrainCircuit, CheckCircle, ChevronRight, LayoutDashboard, Play, Trophy } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Home() {
+  const { getWeakCategories } = useStudyHistory();
+  const weakCategories = getWeakCategories();
+  const hasWeakness = weakCategories.length > 0;
+
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/20">
       {/* Navigation */}
@@ -54,14 +59,40 @@ export default function Home() {
               余計なノイズを削ぎ落とした、行政書士試験のための没入型学習アプリ。<br />
               あなたのペースで、着実に合格へと歩みを進めましょう。
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-              <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
-                今すぐ学習を始める <ChevronRight className="ml-2 h-4 w-4" />
-              </Button>
-              <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-background/50 backdrop-blur-sm border-primary/20 hover:bg-primary/5">
-                機能を見る
-              </Button>
+            <div className="flex flex-col sm:flex-row gap-4 w-full justify-center mb-8">
+              <Link href="/study">
+                <Button size="lg" className="rounded-full px-8 h-12 text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 w-full sm:w-auto">
+                  今すぐ学習を始める <ChevronRight className="ml-2 h-4 w-4" />
+                </Button>
+              </Link>
+              <Link href="/analytics">
+                <Button variant="outline" size="lg" className="rounded-full px-8 h-12 text-base bg-background/50 backdrop-blur-sm border-primary/20 hover:bg-primary/5 w-full sm:w-auto">
+                  機能を見る
+                </Button>
+              </Link>
             </div>
+
+            {/* Weakness Mode Card (Conditional) */}
+            {hasWeakness && (
+              <div className="w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <Link href="/study?mode=weakness">
+                  <Card className="border-destructive/20 bg-destructive/5 hover:bg-destructive/10 transition-colors cursor-pointer group">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="h-10 w-10 rounded-full bg-destructive/10 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <BrainCircuit className="h-5 w-5 text-destructive" />
+                      </div>
+                      <div className="text-left flex-1">
+                        <div className="font-bold text-destructive">弱点克服モード</div>
+                        <div className="text-xs text-muted-foreground">
+                          苦手な「{weakCategories.join("・")}」を重点的に学習
+                        </div>
+                      </div>
+                      <Play className="h-4 w-4 text-destructive opacity-50 group-hover:opacity-100 transition-opacity" />
+                    </CardContent>
+                  </Card>
+                </Link>
+              </div>
+            )}
           </div>
         </section>
 

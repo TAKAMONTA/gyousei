@@ -92,11 +92,17 @@ export function useStudyHistory() {
     return { total, correct, rate };
   };
 
+  const getWeakCategories = (threshold = 60) => {
+    const stats = getCategoryStats();
+    return stats.filter(s => s.rate < threshold).map(s => s.name);
+  };
+
   return {
     history,
     addRecord,
     getDailyStats,
     getCategoryStats,
-    getTotalStats
+    getTotalStats,
+    getWeakCategories
   };
 }

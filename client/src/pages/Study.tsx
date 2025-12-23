@@ -4,17 +4,34 @@ import { useStudyHistory } from "@/hooks/useStudyHistory";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, ChevronRight, RefreshCw, X } from "lucide-react";
-import { useState } from "react";
-import { Link } from "wouter";
+import { useEffect, useState } from "react";
+import { Link, useSearch } from "wouter";
 
 export default function Study() {
-  const { addRecord } = useStudyHistory();
+  const { addRecord, getWeakCategories } = useStudyHistory();
+  const search = useSearch();
+  const query = new URLSearchParams(search);
+  const mode = query.get("mode");
+
+  const [questions, setQuestions] = useState(sampleQuestions);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [showExplanation, setShowExplanation] = useState(false);
 
-  const currentQuestion = sampleQuestions[currentQuestionIndex];
+  useEffect(() => {
+    if (mode === "weakness") {
+      const weakCategories = getWeakCategories();
+      if (weakCategories.length > 0) {
+        const filtered = sampleQuestions.filter(q => weakCategories.includes(q.category));
+        if (filtered.length > 0) {
+          setQuestions(filtered);
+        }
+      }
+    }
+  }, [mode]);
+
+  const currentQuestion = questions[currentQuestionIndex];
   const isCorrect = selectedOption === currentQuestion.correctOptionIndex;
 
   const handleOptionClick = (index: number) => {
@@ -32,7 +49,7 @@ export default function Study() {
   };
 
   const handleNextQuestion = () => {
-    if (currentQuestionIndex < sampleQuestions.length - 1) {
+    if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
       setSelectedOption(null);
       setIsAnswered(false);
@@ -60,10 +77,11 @@ export default function Study() {
           </Button>
         </Link>
         <div className="text-sm font-medium text-muted-foreground">
+          {mode === "weakness" && <span className="mr-2 text-destructive font-bold">弱点克服</span>}
           {currentQuestion.category}・{currentQuestion.year}年度
         </div>
         <div className="text-sm font-medium text-muted-foreground">
-          {currentQuestionIndex + 1} / {sampleQuestions.length}
+          {currentQuestionIndex + 1} / {questions.length}
         </div>
       </header>
 
