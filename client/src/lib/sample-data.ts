@@ -1,57 +1,22 @@
+import questionsData from "./questions.json";
+
 export interface Question {
   id: number;
   category: string;
-  year: number;
+  year?: number;
   questionText: string;
   options: string[];
   correctOptionIndex: number;
   explanation: string;
 }
 
-export const sampleQuestions: Question[] = [
-  {
-    id: 1,
-    category: "憲法",
-    year: 2023,
-    questionText: "日本国憲法第13条に関する次の記述のうち、判例の趣旨に照らし妥当なものはどれか。",
-    options: [
-      "個人の私生活上の自由の一つとして、何人も、その承諾なしに、みだりにその容ぼう・姿態を撮影されない自由を有する。",
-      "警察官が、個人の容ぼう等を撮影することは、現に犯罪が行われている場合でなければ許されない。",
-      "何人も、その承諾なしに、みだりにその指紋を捺印されない自由を有するが、これは憲法13条によって保障されるものではない。",
-      "前科等にかかわる事実を公表されない法的利益は、不法行為法上の保護の対象とはなるが、憲法13条によって保障されるものではない。",
-      "氏名は、社会的に個人の同一性を識別する指標として用いられるものであるが、その変更を求める権利は憲法13条によって保障される。"
-    ],
-    correctOptionIndex: 0,
-    explanation: "判例（最大判昭44.12.24）は、「個人の私生活上の自由の一つとして、何人も、その承諾なしに、みだりにその容ぼう・姿態を撮影されない自由を有する」としている。したがって、本肢は妥当である。"
-  },
-  {
-    id: 2,
-    category: "民法",
-    year: 2023,
-    questionText: "AがBに対して金銭債権を有している場合に関する次の記述のうち、民法の規定および判例に照らし、妥当なものはどれか。",
-    options: [
-      "AがBに対して訴訟を提起し、勝訴判決が確定した場合、その時効期間は、本来の時効期間にかかわらず、10年となる。",
-      "AがBに対して支払督促の申立てを行った場合、その事由が終了した時から新たに時効の進行が始まる。",
-      "AがBに対して催告を行った場合、その時から6ヶ月を経過するまでの間は、時効は完成しないが、再度の催告によっても時効の完成は猶予される。",
-      "BがAに対して債務を承認した場合、その承認は書面によって行わなければ、時効の更新の効力を生じない。",
-      "Aの債権が不法行為に基づく損害賠償請求権である場合、被害者またはその法定代理人が損害および加害者を知った時から5年間行使しないときは、時効によって消滅する。"
-    ],
-    correctOptionIndex: 0,
-    explanation: "確定判決または確定判決と同一の効力を有するものによって権利が確定したときは、時効期間は10年となる（民法169条1項）。したがって、本肢は妥当である。"
-  },
-  {
-    id: 3,
-    category: "行政法",
-    year: 2022,
-    questionText: "行政手続法に関する次の記述のうち、正しいものはどれか。",
-    options: [
-      "行政庁は、申請を拒否する処分をする場合には、申請者に対し、必ず聴聞を行わなければならない。",
-      "行政庁は、不利益処分をする場合には、その名あて人に対し、処分の理由を示さなければならないが、理由の提示は、処分と同時に行う必要はない。",
-      "行政庁は、行政指導をする際には、行政指導の趣旨及び内容並びに責任者を明確に示さなければならない。",
-      "行政庁は、届出が届出書の記載事項に不備がある場合でも、その届出を受理しなければならない。",
-      "行政庁は、命令等を定める場合には、原則として、公聴会を開催しなければならない。"
-    ],
-    correctOptionIndex: 2,
-    explanation: "行政手続法35条1項は、「行政指導をする者は、その相手方に対して、当該行政指導の趣旨及び内容並びに責任者を明確に示さなければならない」と規定している。したがって、本肢は正しい。"
-  }
-];
+// Map the JSON data to match the interface
+export const sampleQuestions: Question[] = questionsData.map((q: any) => ({
+  id: q.id,
+  category: q.category,
+  year: 2024, // Default year for generated questions
+  questionText: q.question,
+  options: q.options,
+  correctOptionIndex: q.correctAnswer,
+  explanation: q.explanation
+}));
