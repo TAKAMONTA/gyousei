@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useStudyHistory } from "@/hooks/useStudyHistory";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Check, ChevronRight, RefreshCw, X } from "lucide-react";
@@ -7,6 +8,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 
 export default function Study() {
+  const { addRecord } = useStudyHistory();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -20,6 +22,13 @@ export default function Study() {
     setSelectedOption(index);
     setIsAnswered(true);
     setShowExplanation(true);
+    
+    // Save history
+    addRecord({
+      questionId: currentQuestion.id,
+      isCorrect: index === currentQuestion.correctOptionIndex,
+      category: currentQuestion.category
+    });
   };
 
   const handleNextQuestion = () => {
