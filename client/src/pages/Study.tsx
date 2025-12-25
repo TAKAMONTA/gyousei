@@ -2,8 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStudyHistory } from "@/hooks/useStudyHistory";
+import { useReviewList } from "@/hooks/useReviewList";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { trpc } from "@/lib/trpc";
+import { EnhancedExplanation } from "@/components/EnhancedExplanation";
 import { sampleQuestions } from "@/lib/sample-data";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Bot, Check, ChevronRight, Gauge, Loader2, RefreshCw, Volume2, VolumeX, X } from "lucide-react";
@@ -28,6 +30,10 @@ export default function Study() {
 
   // Text to Speech
   const { speak, stop, isSpeaking, isSupported, rate, setRate } = useTextToSpeech();
+  
+  // Review List
+  const { addToReviewList, markAsUnderstood } = useReviewList();
+  const [markedAsUnderstood, setMarkedAsUnderstood] = useState(false);
 
   // Stop speech when leaving the page or moving to next question
   useEffect(() => {
@@ -69,14 +75,28 @@ export default function Study() {
     setIsAnswered(true);
     setShowExplanation(true);
     
+    const correct = index === currentQuestion.correctOptionIndex;
+    
     // Save history
     addRecord({
       questionId: currentQuestion.id,
-      isCorrect: index === currentQuestion.correctOptionIndex,
+      isCorrect: correct,
       category: currentQuestion.category
     });
+    
+    // Add to review list if incorrect
+    if (!correct) {
+      addToReviewList(currentQuestion.id);
+    }
+    
+    setMarkedAsUnderstood(false);
   };
 
+  const handleMarkAsUnderstood = () => {
+    markAsUnderstood(currentQuestion.id);
+    setMarkedAsUnderstood(true);
+  };
+  
   const handleNextQuestion = () => {
     stop(); // Stop any ongoing speech
     if (currentQuestionIndex < questions.length - 1) {
@@ -85,6 +105,7 @@ export default function Study() {
       setIsAnswered(false);
       setShowExplanation(false);
       setAiExplanation(null);
+      setMarkedAsUnderstood(false);
     } else {
       // End of questions
       alert("全ての問題が終了しました。お疲れ様でした。");
@@ -203,23 +224,11 @@ export default function Study() {
                 animate={{ opacity: 1, y: 0 }}
                 className="mt-8 space-y-6"
               >
-                <div className="p-6 bg-secondary/30 rounded-xl border border-border/50">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className={`h-8 w-8 rounded-full flex items-center justify-center ${isCorrect ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"}`}>
-                      {isCorrect ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />}
-                    </div>
-                    <span className={`text-lg font-bold ${isCorrect ? "text-primary" : "text-destructive"}`}>
-                      {isCorrect ? "正解" : "不正解"}
-                    </span>
-                  </div>
-                  <h3 className="font-bold mb-2 flex items-center gap-2">
-                    <Check className="h-5 w-5 text-primary" />
-                    解説
-                  </h3>
-                  <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                    {currentQuestion.explanation}
-                  </p>
-                </div>
+                <EnhancedExplanation 
+                  explanation={currentQuestion.explanation}
+                  isCorrect={isCorrect}
+                  tags={currentQuestion.tags}
+                />
 
                 {/* AI Tutor Button / Result */}
                 {!isCorrect && (
@@ -295,7 +304,24 @@ export default function Study() {
                   </div>
                 )}
 
-                <div className="flex justify-end pt-4">
+                <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-4">
+                  {!isCorrect && (
+                    <Button 
+                      onClick={handleMarkAsUnderstood}
+                      variant={markedAsUnderstood ? "secondary" : "outline"}
+                      disabled={markedAsUnderstood}
+                      className="rounded-full px-6 shadow-sm hover:shadow-md transition-all"
+                    >
+                      {markedAsUnderstood ? (
+                        <>
+                          <Check className="mr-2 h-4 w-4" />
+                          理解しました
+                        </>
+                      ) : (
+                        "理解した"
+                      )}
+                    </Button>
+                  )}
                   <Button onClick={handleNextQuestion} className="rounded-full px-6 shadow-md hover:shadow-lg transition-all">
                     次の問題へ <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
