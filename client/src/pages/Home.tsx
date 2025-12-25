@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useStudyHistory } from "@/hooks/useStudyHistory";
-import { BookOpen, Brain, BrainCircuit, CheckCircle, ChevronRight, LayoutDashboard, Play, Trophy } from "lucide-react";
+import { BookOpen, Brain, BrainCircuit, CheckCircle, ChevronRight, LayoutDashboard, Play, Trophy, Clock } from "lucide-react";
 import { Link } from "wouter";
 
 export default function Home() {
@@ -127,6 +127,13 @@ export default function Home() {
                 title="進捗の可視化"
                 description="学習の積み重ねを美しいグラフで確認。日々の成長が、モチベーションになります。"
               />
+              <Link href="/mini-test">
+                <FeatureCard 
+                  icon={<Clock className="h-6 w-6 text-primary" />}
+                  title="分野別ミニテスト"
+                  description="各分野10問、15分の制限時間で実力をチェック。即座に結果と詳細な解説が表示されます。"
+                />
+              </Link>
               <FeatureCard 
                 icon={<Trophy className="h-6 w-6 text-primary" />}
                 title="実力診断模試"
